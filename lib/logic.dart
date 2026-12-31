@@ -15,23 +15,6 @@ String? cardTokenFrom(String scanned) {
   return null;
 }
 
-/// Puts the arbiter's changes onto the latest copy of a round.
-///
-/// Saving replaces the whole round, so another board entered meanwhile must be
-/// kept. Returns null when the pairings or one of the changed boards moved.
-List<Game>? mergeRound(List<Game> shown, List<Game> latest, Map<int, int> changes) {
-  if (shown.length != latest.length) return null;
-  final merged = <Game>[];
-  for (var i = 0; i < latest.length; i++) {
-    final before = shown[i], now = latest[i];
-    if (before.board != now.board || before.white != now.white || before.black != now.black) return null;
-    final change = changes[now.board];
-    if (change != null && now.result != before.result && now.result != change) return null;
-    merged.add(change == null ? now : now.withResult(change));
-  }
-  return merged;
-}
-
 enum AlertKind {
   noMembership,
   membershipPending,

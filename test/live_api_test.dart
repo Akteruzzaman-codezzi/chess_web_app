@@ -25,7 +25,7 @@ void main() {
     await official.start('en');
     expect(official.status, SessionStatus.signedOut);
     expect(await official.login(env['LIVE_ADMIN_EMAIL']!, env['LIVE_ADMIN_PASSWORD']!), isNull);
-    expect(official.me!.isOfficial && official.me!.canReportIncident, isTrue);
+    expect(official.arbiter, isFalse);
     expect(official.player, isNull);
     final admin = official.api;
 
@@ -101,7 +101,7 @@ void main() {
     await mine.start('bn');
     expect(await mine.login(email, password), isNull);
     expect(mine.player!.bcfNumber, number);
-    expect(mine.me!.isOfficial, isFalse);
+    expect(mine.arbiter, isFalse);
     final me = mine.api;
 
     var (memberships, _) = await mine.memberships();
@@ -138,33 +138,59 @@ void main() {
       contains(AlertKind.startingSoon),
     );
 
-    // The arbiter's day.
+    // The arbiter's day, with the arbiter's own sign-in and no role.
     await admin.post('/api/v1/tournaments/$id/entries', {'bcfNumber': rival});
-    final list_ = await admin.get('/api/v1/tournaments', {'status': '4', 'page': '1'}) as Json;
-    expect((list_['items'] as List).map((t) => (t as Json)['id']), contains(id));
-    Future<OfficialTournament> event() async =>
-        OfficialTournament.fromJson(await admin.get('/api/v1/tournaments/$id') as Json);
-    for (final entry in (await event()).playing) {
-      await setCheckedIn(admin, id, entry.id, true);
+    final judgeEmail = 'arbiter$stamp@example.test';
+    final judge =
+        await admin.post('/api/v1/officials', {
+              'kind': 1,
+              'nameEn': 'Arbiter $stamp',
+              'nameBn': 'বিচারক',
+              'districtId': district,
+              'isActive': true,
+            })
+            as Json;
+    await admin.post('/api/v1/officials/${judge['id']}/login', {'email': judgeEmail});
+    await admin.post('/api/v1/tournaments/$id/officials', {'officialId': judge['id'], 'role': 3});
+    String? invite;
+    for (var i = 0; i < 50 && invite == null; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      for (final file in Directory(env['LIVE_OUTBOX']!).listSync().whereType<File>()) {
+        final text = file.readAsStringSync();
+        if (!text.contains(judgeEmail)) continue;
+        invite = RegExp(r'&token=([^\s"<]+)').firstMatch(text)?.group(1);
+      }
     }
-    final checked = (await event()).playing;
-    expect(checked.every((e) => e.checkedIn), isTrue);
-    final payer = checked.firstWhere((e) => e.bcfNumber == number);
-    expect((payer.paymentReference, payer.paymentMethod, payer.paid), ('T$stamp', 2, false));
+    await admin.send(
+      'POST',
+      '/api/v1/auth/reset-password',
+      auth: false,
+      body: {'email': judgeEmail, 'token': Uri.decodeComponent(invite!), 'newPassword': password},
+    );
+    final desk = Session(client());
+    await desk.start('en');
+    expect(await desk.login(judgeEmail, password), isNull);
+    expect(desk.arbiter, isTrue);
+    final arbiter = desk.api;
+
+    Future<OfficialTournament> event() async =>
+        OfficialTournament.fromJson(await arbiter.get('/api/v1/me/arbiter/events/$id') as Json);
+    for (final entry in (await event()).playing) {
+      await setCheckedIn(arbiter, id, entry.id, true);
+    }
+    expect((await event()).playing.every((e) => e.checkedIn), isTrue);
 
     await admin.post('/api/v1/tournaments/$id/rounds/1/pair');
-    Future<List<Game>> games() async => list(await admin.get('/api/v1/tournaments/$id/games'), Game.fromJson);
-    final paired = await games();
+    final paired = (await event()).games;
     expect(paired.single.result, Result.pending);
-    final merged = mergeRound(paired, await games(), {paired.single.board: Result.draw})!;
-    await admin.put('/api/v1/tournaments/$id/rounds/1', {
-      'games': [for (final g in merged) g.toRequest()],
+    await arbiter.put('/api/v1/me/arbiter/events/$id/rounds/1/boards/1', {
+      'result': Result.draw,
+      'expected': Result.pending,
     });
-    expect((await games()).single.result, Result.draw);
+    expect((await event()).games.single.result, Result.draw);
 
-    await admin.post('/api/v1/fair-play/incidents', {
+    await arbiter.post('/api/v1/me/arbiter/events/$id/incidents', {
       'bcfNumber': rival,
-      'tournamentId': id,
       'occurredOn': day(0),
       'description': 'Phone rang.',
     });

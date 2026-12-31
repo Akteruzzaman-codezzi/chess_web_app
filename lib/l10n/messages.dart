@@ -174,9 +174,7 @@ const Map<String, String> enMessages = {
   'description': 'What happened',
   'report': 'Report incident',
   'reported': 'The incident has been recorded.',
-  'noIncidentPermission':
-      'Your account cannot file fair-play reports. Tell the chief arbiter or the federation\'s fair-play officer.',
-  'eventsHelp': 'Open tournaments in your area.',
+  'eventsHelp': 'The tournaments you are appointed to.',
   'notConfigured': 'This build has no server address. Build it with --dart-define=API_BASE_URL=…',
 };
 
@@ -354,8 +352,6 @@ const Map<String, String> bnMessages = {
   'description': 'কী ঘটেছিল',
   'report': 'ঘটনা রিপোর্ট করুন',
   'reported': 'ঘটনাটি নথিভুক্ত হয়েছে।',
-  'noIncidentPermission':
-      'আপনার অ্যাকাউন্ট থেকে ফেয়ার-প্লে রিপোর্ট করা যায় না। প্রধান বিচারক বা ফেডারেশনের ফেয়ার-প্লে কর্মকর্তাকে জানান।',
-  'eventsHelp': 'আপনার এলাকার চলমান টুর্নামেন্ট।',
+  'eventsHelp': 'যেসব টুর্নামেন্টে আপনি দায়িত্বপ্রাপ্ত।',
   'notConfigured': 'এই বিল্ডে সার্ভারের ঠিকানা নেই। --dart-define=API_BASE_URL=… দিয়ে বিল্ড করুন।',
 };

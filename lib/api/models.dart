@@ -52,12 +52,6 @@ class Me {
   final List<Grant> grants;
 
   bool can(String permission) => grants.any((g) => g.permission == permission);
-
-  /// Fair play is handled nationally (ScopeType.National is 1).
-  bool get canReportIncident => grants.any((g) => g.permission == 'FairPlay.Manage' && g.scopeType == 1);
-  bool get canCheckIn => can('Tournament.Register');
-  bool get canEnterResults => can('Tournament.Result.Edit');
-  bool get isOfficial => can('Tournament.View') && (canCheckIn || canEnterResults);
 }
 
 class MyPlayer {
@@ -156,23 +150,11 @@ class Entry {
       nameEn = j['nameEn'] as String,
       waitlisted = j['waitlisted'] as bool,
       rating = j['rating'] as int?,
-      paymentMethod = j['paymentMethod'] as int?,
-      paymentReference = j['paymentReference'] as String?,
       paid = j['paid'] as bool,
       checkedIn = j['checkedIn'] as bool;
   final String id, nameEn;
-  final int? bcfNumber, rating, paymentMethod;
-  final String? paymentReference;
+  final int? bcfNumber, rating;
   final bool waitlisted, paid, checkedIn;
-
-  /// The update endpoint replaces every field, so the others are sent back unchanged.
-  Json update({required bool checkedIn}) => {
-    'rating': rating,
-    'paymentMethod': paymentMethod,
-    'paymentReference': paymentReference,
-    'paid': paid,
-    'checkedIn': checkedIn,
-  };
 }
 
 class OfficialTournament {
@@ -183,11 +165,13 @@ class OfficialTournament {
       venue = (j['tournament'] as Json)['venue'] as String,
       rounds = (j['tournament'] as Json)['rounds'] as int,
       startDate = date((j['tournament'] as Json)['startDate'])!,
-      entries = list(j['entries'], Entry.fromJson);
+      entries = list(j['entries'], Entry.fromJson),
+      games = list(j['games'], Game.fromJson);
   final String status, nameEn, nameBn, venue;
   final int rounds;
   final DateTime startDate;
   final List<Entry> entries;
+  final List<Game> games;
 
   List<Entry> get playing => [
     for (final e in entries)
@@ -212,7 +196,4 @@ class Game {
   final int round, board, result;
   final String white;
   final String? black;
-
-  Game withResult(int value) => Game(round: round, board: board, white: white, black: black, result: value);
-  Json toRequest() => {'whiteEntryId': white, 'blackEntryId': black, 'result': result};
 }

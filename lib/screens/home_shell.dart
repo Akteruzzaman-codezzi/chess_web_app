@@ -22,7 +22,7 @@ class _HomeShellState extends State<HomeShell> {
   Widget build(BuildContext context) {
     final session = context.session;
     final isPlayer = session.player != null;
-    final isOfficial = session.me!.isOfficial;
+    final isOfficial = session.arbiter;
     final tabs = <({String key, IconData icon, Widget body})>[
       if (isPlayer) (key: 'home', icon: Icons.badge_outlined, body: const PlayerHomeScreen()),
       if (isOfficial) (key: 'events', icon: Icons.sports_outlined, body: const EventsScreen()),

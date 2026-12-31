@@ -88,4 +88,4 @@ class _EventScreenState extends State<EventScreen> {
 }
 
 Future<OfficialTournament> loadEvent(BuildContext context, String id) async =>
-    OfficialTournament.fromJson(await context.api.get('/api/v1/tournaments/$id') as Json);
+    OfficialTournament.fromJson(await context.api.get('/api/v1/me/arbiter/events/$id') as Json);

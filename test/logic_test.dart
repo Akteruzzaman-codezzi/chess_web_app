@@ -62,20 +62,6 @@ void main() {
     expect(cardTokenFrom('12345'), isNull);
   });
 
-  test('saving a round keeps a result another arbiter entered meanwhile', () {
-    final shown = [game(1), game(2)];
-    final latest = [game(1), game(2, result: Result.draw)];
-    final merged = mergeRound(shown, latest, {1: Result.whiteWins})!;
-    expect(merged.map((g) => g.result), [Result.whiteWins, Result.draw]);
-  });
-
-  test('saving stops when the same board or the pairings changed', () {
-    final shown = [game(1), game(2)];
-    expect(mergeRound(shown, [game(1, result: Result.draw), game(2)], {1: Result.whiteWins}), isNull);
-    expect(mergeRound(shown, [game(1, white: 'x'), game(2)], {2: Result.whiteWins}), isNull);
-    expect(mergeRound(shown, [game(1)], {1: Result.whiteWins}), isNull);
-  });
-
   test('alerts come from membership and entry data', () {
     final now = DateTime(2026, 1, 1, 23);
     List<AlertKind> kinds(Memberships? m, [List<MyTournament> t = const []]) => [
@@ -114,26 +100,5 @@ void main() {
     expect(AppConfig.parse('http://10.0.2.2:5082/', release: false).toString(), 'http://10.0.2.2:5082');
     expect(AppConfig.parse('http://api.example', release: true), isNull);
     expect(AppConfig.parse('https://api.example', release: true), isNotNull);
-  });
-
-  test('checking in sends the payment fields back unchanged', () {
-    final entry = Entry.fromJson({
-      'id': 'e',
-      'bcfNumber': 7,
-      'nameEn': 'A',
-      'waitlisted': false,
-      'rating': 1500,
-      'paymentMethod': 2,
-      'paymentReference': 'TX1',
-      'paid': true,
-      'checkedIn': false,
-    });
-    expect(entry.update(checkedIn: true), {
-      'rating': 1500,
-      'paymentMethod': 2,
-      'paymentReference': 'TX1',
-      'paid': true,
-      'checkedIn': true,
-    });
   });
 }

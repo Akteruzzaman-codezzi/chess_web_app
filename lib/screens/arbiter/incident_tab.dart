@@ -31,9 +31,8 @@ class _IncidentTabState extends State<IncidentTab> with AutomaticKeepAliveClient
       context.notify('${context.t('player')}, ${context.t('description')}: ${context.t('required')}');
       return;
     }
-    await context.api.post('/api/v1/fair-play/incidents', {
+    await context.api.post('/api/v1/me/arbiter/events/${widget.id}/incidents', {
       'bcfNumber': _player,
-      'tournamentId': widget.id,
       'occurredOn': _day.toIso8601String().substring(0, 10),
       'description': _description.text.trim(),
     });
@@ -46,9 +45,6 @@ class _IncidentTabState extends State<IncidentTab> with AutomaticKeepAliveClient
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    if (!context.session.me!.canReportIncident) {
-      return Center(child: Empty(context.t('noIncidentPermission')));
-    }
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [

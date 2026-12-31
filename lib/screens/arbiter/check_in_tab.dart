@@ -7,17 +7,9 @@ import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import 'scan_screen.dart';
 
-/// Marks one entry present or absent.
-///
-/// The update replaces the payment fields too, so it starts from a fresh copy:
-/// a payment confirmed at the desk a moment ago must not be undone.
+/// Marks one entry present or absent. Payment is not the arbiter's to touch.
 Future<void> setCheckedIn(ApiClient api, String tournamentId, String entryId, bool present) async {
-  final event = OfficialTournament.fromJson(await api.get('/api/v1/tournaments/$tournamentId') as Json);
-  final entry = event.entries.firstWhere(
-    (e) => e.id == entryId,
-    orElse: () => throw ApiException(404, 'Not found'),
-  );
-  await api.put('/api/v1/tournaments/$tournamentId/entries/$entryId', entry.update(checkedIn: present));
+  await api.post('/api/v1/me/arbiter/events/$tournamentId/entries/$entryId/check-in', {'present': present});
 }
 
 class CheckInTab extends StatefulWidget {
@@ -51,7 +43,7 @@ class _CheckInTabState extends State<CheckInTab> with AutomaticKeepAliveClientMi
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final allowed = context.session.me!.canCheckIn && widget.event.status == 'Published';
+    final allowed = widget.event.status == 'Published';
     final playing = widget.event.playing;
     final present = playing.where((e) => e.checkedIn).length;
     final query = _search.toLowerCase();

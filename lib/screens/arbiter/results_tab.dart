@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../api/api_client.dart';
 import '../../api/models.dart';
-import '../../logic.dart';
 import '../../ui/app_scope.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
+import 'event_screen.dart';
 
 class ResultsTab extends StatefulWidget {
   const ResultsTab({super.key, required this.id, required this.event});
@@ -31,8 +32,7 @@ class _ResultsTabState extends State<ResultsTab> with AutomaticKeepAliveClientMi
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
-  Future<List<Game>> _fetch() async =>
-      list(await context.api.get('/api/v1/tournaments/${widget.id}/games'), Game.fromJson);
+  Future<List<Game>> _fetch() async => (await loadEvent(context, widget.id)).games;
 
   Future<void> _load() async {
     if (!mounted) return;
@@ -59,25 +59,29 @@ class _ResultsTabState extends State<ResultsTab> with AutomaticKeepAliveClientMi
     return yes;
   }
 
+  /// One board at a time, saying what was on screen, so another arbiter's entry is never overwritten.
   Future<void> _save() async {
     final round = _round!;
-    final shown = _boards(_games!);
-    final latest = _boards(await _fetch());
-    final merged = mergeRound(shown, latest, _changes);
-    if (!mounted) return;
-    if (merged == null) {
-      setState(_changes.clear);
-      await _load();
-      if (mounted) context.notify(context.t('conflict'));
-      return;
+    final api = context.api;
+    var conflict = false;
+    for (final game in _boards(_games!)) {
+      final result = _changes[game.board];
+      if (result == null) continue;
+      try {
+        await api.put('/api/v1/me/arbiter/events/${widget.id}/rounds/$round/boards/${game.board}', {
+          'result': result,
+          'expected': game.result,
+        });
+      } on ApiException catch (e) {
+        if (e.status != 409) rethrow;
+        conflict = true;
+      }
+      _changes.remove(game.board);
     }
-    await context.api.put('/api/v1/tournaments/${widget.id}/rounds/$round', {
-      'games': [for (final g in merged) g.toRequest()],
-    });
     if (!mounted) return;
-    setState(_changes.clear);
+    setState(() {});
     await _load();
-    if (mounted) context.notify(context.t('saved'));
+    if (mounted) context.notify(context.t(conflict ? 'conflict' : 'saved'));
   }
 
   Future<void> _choose(Game game) async {
@@ -125,7 +129,7 @@ class _ResultsTabState extends State<ResultsTab> with AutomaticKeepAliveClientMi
       );
     }
     final names = {for (final e in widget.event.entries) e.id: e.nameEn};
-    final allowed = context.session.me!.canEnterResults && widget.event.status == 'Published';
+    final allowed = widget.event.status == 'Published';
     final boards = _boards(games);
     return PopScope(
       canPop: _changes.isEmpty,

@@ -33,16 +33,15 @@ const entry = {
   'nameEn': 'Rahim',
   'waitlisted': false,
   'rating': 1500,
-  'paymentMethod': 2,
-  'paymentReference': 'TX1',
   'paid': true,
   'checkedIn': false,
 };
 
-Object? server(http.Request r, {required bool player, List<String> permissions = const []}) {
+Object? server(http.Request r, {required bool player, bool arbiter = false}) {
   return switch (r.url.path) {
     '/api/v1/auth/login' || '/api/v1/auth/refresh' => {'accessToken': 'a', 'refreshToken': 'r'},
-    '/api/v1/auth/me' => me(permissions),
+    '/api/v1/auth/me' => me(const []),
+    '/api/v1/me/areas' => {'arbiter': arbiter},
     '/api/v1/me/player' =>
       player ? {'bcfNumber': 7, 'nameEn': 'Rahim', 'nameBn': 'রহিম', 'status': 'Verified'} : null,
     '/api/v1/me/memberships' => {
@@ -62,13 +61,17 @@ Object? server(http.Request r, {required bool player, List<String> permissions =
     },
     '/api/v1/me/tournaments' => <Object>[],
     '/api/v1/public/site' => {'websiteUrl': 'https://bcf.example/'},
-    '/api/v1/tournaments' => {
-      'items': [
-        {'id': 't1', 'nameEn': 'Dhaka Open', 'startDate': '2026-12-30', 'entryCount': 1, 'capacity': 40},
-      ],
-      'total': 1,
-    },
-    '/api/v1/tournaments/t1' => {
+    '/api/v1/me/arbiter/events' => [
+      {
+        'id': 't1',
+        'nameEn': 'Dhaka Open',
+        'nameBn': 'ঢাকা ওপেন',
+        'startDate': '2026-12-30',
+        'status': 'Published',
+        'role': 'Arbiter',
+      },
+    ],
+    '/api/v1/me/arbiter/events/t1' => {
       'status': 'Published',
       'tournament': {
         'nameEn': 'Dhaka Open',
@@ -78,9 +81,9 @@ Object? server(http.Request r, {required bool player, List<String> permissions =
         'startDate': '2026-12-30',
       },
       'entries': [entry],
+      'games': <Object>[],
     },
-    '/api/v1/tournaments/t1/entries/e1' => null,
-    '/api/v1/tournaments/t1/games' => <Object>[],
+    '/api/v1/me/arbiter/events/t1/entries/e1/check-in' => null,
     _ => Reply(404),
   };
 }
@@ -126,10 +129,7 @@ void main() {
 
   testWidgets('an arbiter checks a player in without touching the payment', (tester) async {
     final log = <http.Request>[];
-    final api = fakeApi(
-      (r) => server(r, player: false, permissions: ['Tournament.View', 'Tournament.Register']),
-      log: log,
-    );
+    final api = fakeApi((r) => server(r, player: false, arbiter: true), log: log);
     await api.store.write('refreshToken', 'r');
     await pumpApp(tester, Session(api));
 
@@ -138,18 +138,13 @@ void main() {
     await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
 
-    final sent = log.singleWhere((r) => r.method == 'PUT');
-    expect(sent.url.path, '/api/v1/tournaments/t1/entries/e1');
-    expect(jsonDecode(sent.body), {
-      'rating': 1500,
-      'paymentMethod': 2,
-      'paymentReference': 'TX1',
-      'paid': true,
-      'checkedIn': true,
-    });
+    final sent = log.singleWhere((r) => r.url.path.endsWith('/check-in'));
+    expect(sent.url.path, '/api/v1/me/arbiter/events/t1/entries/e1/check-in');
+    expect(jsonDecode(sent.body), {'present': true});
+    expect(log.any((r) => r.method == 'PUT'), isFalse);
 
     await tester.tap(find.text('Incidents'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('cannot file fair-play reports'), findsOneWidget);
+    expect(find.byType(TextField), findsWidgets);
   });
 }

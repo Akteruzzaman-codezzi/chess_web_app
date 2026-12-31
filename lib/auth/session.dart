@@ -17,6 +17,9 @@ class Session extends ChangeNotifier {
   SessionStatus status = SessionStatus.starting;
   Me? me;
   MyPlayer? player;
+
+  /// True when the account is a licensed arbiter's own sign-in.
+  bool arbiter = false;
   String language = 'en'; // the website and the portal also start in English
 
   /// True when what is shown came from the device, not from the server.
@@ -48,6 +51,7 @@ class Session extends ChangeNotifier {
         final json = jsonDecode(saved) as Json;
         me = Me.fromJson(json['me'] as Json);
         player = json['player'] == null ? null : MyPlayer.fromJson(json['player'] as Json);
+        arbiter = json['arbiter'] as bool? ?? false;
         offline = true;
         status = SessionStatus.signedIn;
       }
@@ -97,11 +101,13 @@ class Session extends ChangeNotifier {
     final meJson = await api.get('/api/v1/auth/me') as Json;
     // No content when the account is not linked to a player record.
     final playerJson = await api.get('/api/v1/me/player') as Json?;
+    final areas = await api.get('/api/v1/me/areas') as Json;
     me = Me.fromJson(meJson);
+    arbiter = areas['arbiter'] as bool? ?? false;
     player = playerJson == null ? null : MyPlayer.fromJson(playerJson);
     offline = false;
     status = SessionStatus.signedIn;
-    await _store.write('account', jsonEncode({'me': meJson, 'player': playerJson}));
+    await _store.write('account', jsonEncode({'me': meJson, 'player': playerJson, 'arbiter': arbiter}));
   }
 
   /// Membership of the signed-in player, falling back to the saved copy without a connection.
@@ -144,6 +150,7 @@ class Session extends ChangeNotifier {
   Future<void> _end() async {
     me = null;
     player = null;
+    arbiter = false;
     offline = false;
     status = SessionStatus.signedOut;
     for (final key in const ['account', 'memberships']) {
