@@ -10,7 +10,13 @@ import '../../ui/widgets.dart';
 import 'tournament_screen.dart';
 
 typedef _HomeData =
-    ({Memberships memberships, List<MyTournament> tournaments, String? website, bool offline});
+    ({
+      Memberships memberships,
+      List<MyTournament> tournaments,
+      List<Json> ratings,
+      String? website,
+      bool offline,
+    });
 
 class PlayerHomeScreen extends StatelessWidget {
   const PlayerHomeScreen({super.key});
@@ -27,18 +33,73 @@ class PlayerHomeScreen extends StatelessWidget {
         // The card must still show without a connection.
         if (!e.offline) rethrow;
       }
+      var ratings = <Json>[];
+      final number = session.player?.bcfNumber;
+      if (number != null) {
+        try {
+          final found = await session.api.get('/api/v1/public/ratings/players/$number') as Json;
+          ratings = (found['current'] as List? ?? const []).cast<Json>();
+        } on ApiException {
+          // Not published for juniors, and not needed for the card.
+        }
+      }
       return (
         memberships: memberships,
         tournaments: tournaments,
+        ratings: ratings,
         website: await session.websiteUrl(),
         offline: offline,
       );
     },
     builder: (context, data, reload) {
-      final alerts = alertsFor(data.memberships, data.tournaments, DateTime.now());
+      final now = DateTime.now();
+      final alerts = alertsFor(data.memberships, data.tournaments, now);
+      final next = nextEntered(data.tournaments, now);
       return [
         if (data.offline) Banner2(context.t('offlineSaved')),
         IdCard(player: context.session.player!, membership: data.memberships.current, website: data.website),
+        if (data.ratings.isNotEmpty) ...[
+          Section(context.t('ratings')),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final r in data.ratings)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    child: Column(
+                      children: [
+                        Text('${r['rating']}', style: Theme.of(context).textTheme.titleLarge),
+                        Text(context.t('rating.${r['type']}'), style: const TextStyle(color: Bcf.muted)),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+        if (next != null) ...[
+          Section(context.t('nextTournament')),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              leading: const Icon(Icons.event_outlined, color: Bcf.primary),
+              title: Text(context.pick(next.nameEn, next.nameBn)),
+              subtitle: Text('${context.day(next.startDate)} · ${next.venue}'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => TournamentScreen(next.id, name: context.pick(next.nameEn, next.nameBn)),
+                  ),
+                );
+                await reload();
+              },
+            ),
+          ),
+        ],
         Section(context.t('alerts')),
         if (alerts.isEmpty) Empty(context.t('noAlerts'), 8),
         for (final alert in alerts)
@@ -61,7 +122,10 @@ class PlayerHomeScreen extends StatelessWidget {
                         : () async {
                           await Navigator.push(
                             context,
-                            MaterialPageRoute<void>(builder: (_) => TournamentScreen(alert.tournament!.id)),
+                            MaterialPageRoute<void>(builder: (_) => TournamentScreen(
+                              alert.tournament!.id,
+                              name: context.pick(alert.tournament!.nameEn, alert.tournament!.nameBn),
+                            )),
                           );
                           await reload();
                         },

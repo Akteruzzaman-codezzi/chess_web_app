@@ -131,7 +131,10 @@ class ProfileScreen extends StatelessWidget {
               onTap:
                   () => Navigator.push(
                     context,
-                    MaterialPageRoute<void>(builder: (_) => TournamentScreen(t['id'] as String)),
+                    MaterialPageRoute<void>(builder: (_) => TournamentScreen(
+                        t['id'] as String,
+                        name: context.pick(t['nameEn'] as String?, t['nameBn'] as String?),
+                      )),
                   ),
             ),
         ],

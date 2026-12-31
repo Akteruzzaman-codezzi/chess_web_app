@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
+import 'live_screen.dart';
 import '../ui/app_scope.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
@@ -117,7 +118,23 @@ class _LoginScreenState extends State<LoginScreen> {
                       onPressed:
                           () => _open(
                             Scaffold(
-                              appBar: AppBar(title: Text(context.t('tournaments'))),
+                              appBar: AppBar(
+                                title: Text(context.t('tournaments')),
+                                actions: [
+                                  Builder(
+                                    builder:
+                                        (context) => IconButton(
+                                          icon: const Icon(Icons.sensors),
+                                          tooltip: context.t('live'),
+                                          onPressed:
+                                              () => Navigator.push(
+                                                context,
+                                                MaterialPageRoute<void>(builder: (_) => const LiveScreen()),
+                                              ),
+                                        ),
+                                  ),
+                                ],
+                              ),
                               body: const PublicTournamentList(),
                             ),
                           ),

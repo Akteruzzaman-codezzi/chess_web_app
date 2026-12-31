@@ -27,3 +27,8 @@ flutter:
   uses-material-design: true
   assets:
     - assets/logo.svg
+  fonts:
+    # The chess pieces only: not every phone has a font that draws all six as plain signs.
+    - family: ChessPieces
+      fonts:
+        - asset: assets/fonts/DejaVuSans.ttf

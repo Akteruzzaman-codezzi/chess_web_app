@@ -10,8 +10,11 @@ typedef _Data = ({Json t, MyTournament? mine});
 
 /// One tournament: information, pairings and results, standings, and the player's own entry.
 class TournamentScreen extends StatefulWidget {
-  const TournamentScreen(this.id, {super.key});
+  const TournamentScreen(this.id, {super.key, this.name});
   final String id;
+
+  /// The tournament's name for the title, where the caller knows it.
+  final String? name;
   @override
   State<TournamentScreen> createState() => _TournamentScreenState();
 }
@@ -42,7 +45,7 @@ class _TournamentScreenState extends State<TournamentScreen> {
     length: 3,
     child: Scaffold(
       appBar: AppBar(
-        title: Text(context.t('tournaments')),
+        title: Text(widget.name ?? context.t('tournaments'), overflow: TextOverflow.ellipsis),
         bottom: TabBar(
           tabs: [
             Tab(text: context.t('info')),
@@ -181,6 +184,7 @@ class _TournamentScreenState extends State<TournamentScreen> {
         Section('${context.t('round')} ${context.number(round['round'] as int)}'),
         for (final g in (round['games'] as List).cast<Json>())
           Card(
+            margin: const EdgeInsets.only(bottom: 8),
             color: _isMe(context, g['white']) || _isMe(context, g['black']) ? const Color(0xFFFBF5E6) : null,
             child: ListTile(
               dense: true,
@@ -204,6 +208,7 @@ class _TournamentScreenState extends State<TournamentScreen> {
       if (teams.isNotEmpty) Section(context.t('teams')),
       for (final team in teams)
         Card(
+          margin: const EdgeInsets.only(bottom: 8),
           child: ListTile(
             dense: true,
             leading: Text(context.number(team['rank'] as int)),
@@ -216,6 +221,7 @@ class _TournamentScreenState extends State<TournamentScreen> {
       if (teams.isNotEmpty) Section(context.t('standings')),
       for (final (i, row) in rows.indexed)
         Card(
+          margin: const EdgeInsets.only(bottom: 8),
           color: _isMe(context, row['player']) ? const Color(0xFFFBF5E6) : null,
           child: ListTile(
             dense: true,

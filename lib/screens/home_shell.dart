@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../ui/app_scope.dart';
 import '../ui/widgets.dart';
 import 'arbiter/events_screen.dart';
+import 'live_screen.dart';
 import 'notifications_screen.dart';
 import 'player/home_screen.dart';
 import 'player/membership_screen.dart';
@@ -43,6 +44,12 @@ class _HomeShellState extends State<HomeShell> {
           ],
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.sensors),
+            tooltip: context.t('live'),
+            onPressed:
+                () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const LiveScreen())),
+          ),
           IconButton(
             icon: const Icon(Icons.notifications_outlined),
             tooltip: context.t('notifications'),

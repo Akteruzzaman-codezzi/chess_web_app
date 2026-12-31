@@ -70,3 +70,13 @@ List<Alert> alertsFor(Memberships? memberships, List<MyTournament> tournaments, 
   }
   return alerts;
 }
+
+/// The entered tournament that is being played or comes next; a waitlist place is not an entry.
+MyTournament? nextEntered(List<MyTournament> tournaments, DateTime now) {
+  final today = DateTime(now.year, now.month, now.day);
+  final coming = [
+    for (final t in tournaments)
+      if (t.entered && !t.waitlisted && !t.endDate.isBefore(today)) t,
+  ]..sort((a, b) => a.startDate.compareTo(b.startDate));
+  return coming.firstOrNull;
+}

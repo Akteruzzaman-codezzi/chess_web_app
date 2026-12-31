@@ -199,10 +199,20 @@ class Empty extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.all(padding),
-    child: Text(
-      text ?? context.t('noData'),
-      textAlign: TextAlign.center,
-      style: const TextStyle(color: Bcf.muted),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // A whole empty screen gets a picture; a line inside a screen does not.
+        if (padding >= 24) ...[
+          const Icon(Icons.inbox_outlined, size: 48, color: Bcf.line),
+          const SizedBox(height: 8),
+        ],
+        Text(
+          text ?? context.t('noData'),
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: Bcf.muted),
+        ),
+      ],
     ),
   );
 }

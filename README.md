@@ -9,6 +9,8 @@ One Flutter app for players and arbiters. What it shows depends on the signed-in
 | Both | All of them |
 | Signed out | Sign in, password reset, registration request, published tournaments |
 
+Live games (the signal icon in the top bar) replay the published PGN and ask for new moves every 10 seconds.
+
 English and Bangla. English is the default, as on the website and portal; a phone set to Bangla starts in Bangla.
 Colours come from `bcf-design-tokens/src/tokens.css` and the logo is the website's favicon.
 

@@ -8,8 +8,8 @@ import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import 'tournament_screen.dart';
 
-Future<void> _open(BuildContext context, String id) =>
-    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => TournamentScreen(id)));
+Future<void> _open(BuildContext context, String id, String name) =>
+    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => TournamentScreen(id, name: name)));
 
 class TournamentsScreen extends StatelessWidget {
   const TournamentsScreen({super.key});
@@ -54,7 +54,7 @@ class _MyTournaments extends StatelessWidget {
                       ? StatusChip(context.t('refusal.${t.refusal}'))
                       : null,
               onTap: () async {
-                await _open(context, t.id);
+                await _open(context, t.id, context.pick(t.nameEn, t.nameBn));
                 await reload();
               },
             ),
@@ -181,7 +181,12 @@ class _PublicTournamentListState extends State<PublicTournamentList> {
               context.t('status.${t['status']}'),
               color: StatusChip.colorFor(t['status'] as String),
             ),
-            onTap: () => _open(context, t['id'] as String),
+            onTap:
+                () => _open(
+                  context,
+                  t['id'] as String,
+                  context.pick(t['nameEn'] as String?, t['nameBn'] as String?),
+                ),
           ),
         if (_loading)
           const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()))
