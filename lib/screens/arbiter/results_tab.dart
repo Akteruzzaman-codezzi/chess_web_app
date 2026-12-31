@@ -64,6 +64,12 @@ class _ResultsTabState extends State<ResultsTab> with AutomaticKeepAliveClientMi
     final round = _round!;
     final api = context.api;
     var conflict = false;
+    // Changing a result that is already recorded needs a reason (the server insists).
+    String? reason;
+    if (_boards(_games!).any((g) => _changes.containsKey(g.board) && g.result != Result.pending)) {
+      reason = await _askReason();
+      if (reason == null || !mounted) return;
+    }
     for (final game in _boards(_games!)) {
       final result = _changes[game.board];
       if (result == null) continue;
@@ -71,6 +77,7 @@ class _ResultsTabState extends State<ResultsTab> with AutomaticKeepAliveClientMi
         await api.put('/api/v1/me/arbiter/events/${widget.id}/rounds/$round/boards/${game.board}', {
           'result': result,
           'expected': game.result,
+          'reason': reason,
         });
       } on ApiException catch (e) {
         if (e.status != 409) rethrow;
@@ -82,6 +89,33 @@ class _ResultsTabState extends State<ResultsTab> with AutomaticKeepAliveClientMi
     setState(() {});
     await _load();
     if (mounted) context.notify(context.t(conflict ? 'conflict' : 'saved'));
+  }
+
+  Future<String?> _askReason() async {
+    var text = '';
+    final reason = await showDialog<String>(
+      context: context,
+      builder:
+          (dialog) => AlertDialog(
+            content: TextField(
+              autofocus: true,
+              maxLength: 500,
+              maxLines: 3,
+              decoration: InputDecoration(labelText: context.t('correctionReason')),
+              onChanged: (value) => text = value,
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialog), child: Text(context.t('cancel'))),
+              FilledButton(
+                onPressed: () {
+                  if (text.trim().isNotEmpty) Navigator.pop(dialog, text.trim());
+                },
+                child: Text(context.t('confirm')),
+              ),
+            ],
+          ),
+    );
+    return reason;
   }
 
   Future<void> _choose(Game game) async {
