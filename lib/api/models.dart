@@ -166,17 +166,36 @@ class OfficialTournament {
       rounds = (j['tournament'] as Json)['rounds'] as int,
       startDate = date((j['tournament'] as Json)['startDate'])!,
       entries = list(j['entries'], Entry.fromJson),
-      games = list(j['games'], Game.fromJson);
+      games = list(j['games'], Game.fromJson),
+      checks = list(j['checks'] ?? const [], FairPlayCheck.fromJson);
   final String status, nameEn, nameBn, venue;
   final int rounds;
   final DateTime startDate;
   final List<Entry> entries;
   final List<Game> games;
+  final List<FairPlayCheck> checks;
 
   List<Entry> get playing => [
     for (final e in entries)
       if (!e.waitlisted) e,
   ];
+}
+
+/// Order matches the server's numbers, starting at 1.
+const checkKinds = ['DeviceClear', 'DeviceFound', 'Warning', 'TimePenalty', 'GameForfeit', 'Expulsion'];
+
+/// A device check or a penalty recorded at a board.
+class FairPlayCheck {
+  FairPlayCheck.fromJson(Json j)
+    : round = j['round'] as int,
+      kind = j['kind'] as String,
+      note = j['note'] as String?,
+      bcfNumber = j['bcfNumber'] as int?,
+      nameEn = j['nameEn'] as String;
+  final int round;
+  final int? bcfNumber;
+  final String kind, nameEn;
+  final String? note;
 }
 
 class Game {

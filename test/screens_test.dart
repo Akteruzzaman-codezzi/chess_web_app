@@ -61,6 +61,10 @@ Object? server(http.Request r, {required bool player, bool arbiter = false}) {
     },
     '/api/v1/me/tournaments' => <Object>[],
     '/api/v1/public/site' => {'websiteUrl': 'https://bcf.example/'},
+    '/api/v1/me/arbiter/unavailability' => [
+      {'id': 'u1', 'from': '2030-01-02', 'to': '2030-01-03', 'note': 'Exam'},
+    ],
+    '/api/v1/me/arbiter/events/t1/checks' => null,
     '/api/v1/me/arbiter/events' => [
       {
         'id': 't1',
@@ -146,5 +150,32 @@ void main() {
     await tester.tap(find.text('Incidents'));
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsWidgets);
+  });
+
+  testWidgets('an arbiter sees their days away and records a device check', (tester) async {
+    final log = <http.Request>[];
+    final api = fakeApi((r) => server(r, player: false, arbiter: true), log: log);
+    await api.store.write('refreshToken', 'r');
+    await pumpApp(tester, Session(api));
+    expect(find.text('Days I am not available'), findsOneWidget);
+    expect(find.text('Exam'), findsOneWidget);
+
+    await tester.tap(find.text('Dhaka Open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Incidents'));
+    await tester.pumpAndSettle();
+    final player = find.byKey(const ValueKey('check-player-true'));
+    await tester.scrollUntilVisible(player, 200, scrollable: find.byType(Scrollable).last);
+    await tester.tap(player);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rahim · 7').last);
+    await tester.pumpAndSettle();
+    final record = find.widgetWithText(FilledButton, 'Record');
+    await tester.scrollUntilVisible(record, 200, scrollable: find.byType(Scrollable).last);
+    await tester.tap(record);
+    await tester.pumpAndSettle();
+
+    final sent = log.singleWhere((r) => r.url.path.endsWith('/checks'));
+    expect(jsonDecode(sent.body), {'bcfNumber': 7, 'round': 1, 'kind': 1, 'note': null});
   });
 }

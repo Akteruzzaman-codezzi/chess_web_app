@@ -79,7 +79,7 @@ class _EventScreenState extends State<EventScreen> {
           children: [
             CheckInTab(id: widget.id, event: event, reload: _load),
             ResultsTab(id: widget.id, event: event),
-            IncidentTab(id: widget.id, event: event),
+            IncidentTab(id: widget.id, event: event, reload: _load),
           ],
         ),
       ),

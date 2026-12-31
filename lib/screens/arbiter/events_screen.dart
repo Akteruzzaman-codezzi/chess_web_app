@@ -4,6 +4,7 @@ import '../../api/models.dart';
 import '../../ui/app_scope.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
+import 'away_section.dart';
 import 'event_screen.dart';
 
 /// The tournaments this arbiter is appointed to.
@@ -34,6 +35,7 @@ class EventsScreen extends StatelessWidget {
                 ),
               ),
             ),
+          const AwaySection(),
         ],
   );
 }

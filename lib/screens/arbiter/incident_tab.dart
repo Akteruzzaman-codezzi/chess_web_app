@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import '../../api/models.dart';
 import '../../ui/app_scope.dart';
 import '../../ui/widgets.dart';
+import 'checks_section.dart';
 
 class IncidentTab extends StatefulWidget {
-  const IncidentTab({super.key, required this.id, required this.event});
+  const IncidentTab({super.key, required this.id, required this.event, required this.reload});
   final String id;
   final OfficialTournament event;
+  final Future<void> Function() reload;
   @override
   State<IncidentTab> createState() => _IncidentTabState();
 }
@@ -87,6 +89,8 @@ class _IncidentTabState extends State<IncidentTab> with AutomaticKeepAliveClient
           decoration: InputDecoration(labelText: context.t('description')),
         ),
         ActionButton(label: context.t('report'), action: _report),
+        const Divider(height: 32),
+        ChecksSection(id: widget.id, event: widget.event, reload: widget.reload),
       ],
     );
   }
