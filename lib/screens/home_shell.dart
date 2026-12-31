@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../ui/app_scope.dart';
 import '../ui/widgets.dart';
 import 'arbiter/events_screen.dart';
+import 'notifications_screen.dart';
 import 'player/home_screen.dart';
 import 'player/membership_screen.dart';
 import 'player/tournaments_screen.dart';
@@ -41,6 +42,17 @@ class _HomeShellState extends State<HomeShell> {
             Flexible(child: Text(context.t(tabs[index].key), overflow: TextOverflow.ellipsis)),
           ],
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.notifications_outlined),
+            tooltip: context.t('notifications'),
+            onPressed:
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()),
+                ),
+          ),
+        ],
       ),
       body: Column(
         children: [
